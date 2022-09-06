@@ -1,0 +1,123 @@
+# Guide for any project 
+
+
+## Backend
+___
+### 1. Initialize
+```sh
+pip install -r requirements.txt
+cd backend
+django-admin startproject <project_name> .
+```
+#### [Postgres instead of sqlite](https://sweetcode.io/django-postgresql-migration-from-sqlite/)
+
+### 2. Create app 
+```sh
+cd backend
+python manage.py startapp <app_name>
+python manage.py createsuperuser
+```
+
+### 3. Configure models using restframework
+* Write the followings:
+
+  #### <app_name>/models.py
+  ```python
+  from django.db import models
+  from django.contrib.postgres.fields import ArrayField
+  
+  
+  class ResponseModel(models.Model):
+      name = models.CharField(max_length=200, default="")
+      key_list = ArrayField(models.CharField(max_length=20, default=""), size=200, blank=True)
+  ```
+  #### <app_name>/serializers.py
+  ```python
+  from rest_framework import serializers
+  from .models import ResponseModel
+  
+  
+  class ResponseModelSerializer(serializers.ModelSerializer):
+      class Meta:
+          model = ResponseModel
+          fields = '__all__'
+          exclude = []
+  ```
+  
+  #### <project_name>/settings.py
+  ```python
+  INSTALLED_APPS = [
+      ...
+      '<app_name>.apps.<app_name>Config',
+      'corsheaders',
+      'rest_framework',
+      ...
+  ]
+  ```
+* **Migrate**
+  ```shell
+  python manage.py makemigrations
+  python manage.py migrate
+  ```
+  This should create tables such as `auth_group`, `auth_user`. 
+
+### 4. View configuration 
+
+* cd into app folder Make `url.py` 
+  ```python
+  from django.urls import path
+  
+  from . import views
+  
+  urlpatterns = [
+      path('', views.index, name='index'),
+  ] 
+  ```
+
+### 5. Run 
+```shell
+python manage.py runserver
+```
+
+### Postgres setup (Optional)
+
+#### Installation 
+* Linux
+  ```shell
+  echo "deb http://apt.postgresql.org/pub/repos/apt/ $(lsb_release -cs)-pgdg main" |
+  sudo tee /etc/apt/sources.list.d/pgsql.list
+  wget --quiet -O - https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo apt-key add -
+  apt-get update
+  apt-get install -y postgresql
+  ```
+
+#### Configure 
+* Run psql:
+  ```shell
+  sudo -u postgres psql
+  ```
+* Create user and grant:
+  ```postgresql
+  CREATE DATABASE <projectname>;
+  CREATE USER <projectuser> WITH PASSWORD 'password';
+  GRANT ALL PRIVILEGES ON DATABASE <projectname> TO <projectuser>;
+  ```
+
+#### To django
+* <project_name>/settings.py
+
+  ```python
+  DATABASES = {
+      'default': {
+          'ENGINE': 'django.db.backends.postgresql_psycopg2',
+          'NAME': 'test',
+          'USER': 'postgres',
+          'PASSWORD': 'test123',
+          'HOST': 'localhost',
+          'PORT': '5432',
+      }
+  }
+  ```
+
+#### GUI TOOLS 
+  *  [pgAdmin](https://www.pgadmin.org/download/pgadmin-4-apt/) 
