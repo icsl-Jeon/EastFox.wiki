@@ -63,3 +63,61 @@ conn.execute(statement=on_duplicate_key_stmt)
 sql = f"select {TableKey.Profile.SYMBOL} from {TableName.PROFILE} WHERE {TableKey.Profile.SECTOR} = 'Industrials';"
 result = conn.execute(sql)
 ```
+
+```python
+from sqlalchemy import create_engine, MetaData
+apikey = 'f845a17c4771c38e326ae794cab1c221'
+import fmpsdk
+import pandas as pd
+user_name = 'jbs'
+password = 'jbs4235v'
+sql_ip = 'localhost'
+db_name = 'db'
+sql_port = 3306
+db_url = f"mariadb+mariadbconnector://{user_name}:{password}@{sql_ip}:{sql_port}/"f"{db_name}"
+engine = create_engine(db_url, pool_pre_ping=True, pool_recycle=3600)
+conn = engine.connect()
+meta = MetaData()
+meta.reflect(conn)
+
+symbol = 'A'
+table_name = 'price_history'
+
+result = fmpsdk.historical_price_full(apikey, symbol)
+for idx, item in enumerate(result):
+    item.update({'id': idx, 'symbol': symbol})
+from sqlalchemy import types
+
+column_types = {}
+for k, v in result[0].items():
+    python_type = type(v)
+    if k == 'symbol':
+        sql_type = types.VARCHAR(20)
+    elif k == 'date':
+        sql_type = types.DATE()
+    elif k == 'id':
+        sql_type = types.INTEGER()
+    elif python_type == str:
+        sql_type = types.TEXT()
+    else:
+        sql_type = types.FLOAT()
+    column_types.update({k: sql_type})
+
+from sqlalchemy import Column, Table
+from sqlalchemy.dialects.mysql import insert
+
+columns = (Column(str(k), v) for k, v in column_types.items())
+table = Table(table_name, meta, *columns, extend_existing=True)
+meta.create_all(engine, )
+
+stmt = insert(table).values(result)
+update_dict = {x.name: x for x in stmt.inserted}
+on_duplicate_key_stmt = stmt.on_duplicate_key_update(update_dict)
+
+conn.execute(statement=on_duplicate_key_stmt)
+#
+# table_name = 'price_history'
+# sql = f"alter table {table_name} add primary key(symbol,date)"
+# conn.execute(sql)
+
+```
