@@ -5,3 +5,7 @@
 
 ## SQL 
 * [sqlalchemy core](https://www.geeksforgeeks.org/sqlalchemy-core-executing-expression/)
+
+## Jupyter
+* when using in local: pycharm url set = http://localhost:8888
+* from remote: pycharm url set = http://113.10.19.27:1234
