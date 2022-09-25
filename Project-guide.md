@@ -14,6 +14,8 @@ django-admin startproject <project_name> .
 ### 2. Create app 
 ```sh
 cd backend
+python manage.py makemigrations   
+python manage.py migrate
 python manage.py startapp <app_name>
 python manage.py createsuperuser
 ```
