@@ -67,13 +67,12 @@ python manage.py createsuperuser
    <app_name>/admin.py
    ```
    from django.contrib import admin
-   from .models import Strategist
+   from .models import ResponseModel
+   admin.site.register(ResponseModel)
    ```
 
-# Register your models here.
 
-admin.site.register(Strategist)
-```
+
 ### 4. View configuration 
 
 * cd into app folder Make `url.py` 
