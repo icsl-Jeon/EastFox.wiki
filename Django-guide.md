@@ -1,7 +1,3 @@
-# Guide for any project 
-
-
-## Backend
 
 ### 1. Initialize
 ```sh
