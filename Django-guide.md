@@ -78,7 +78,12 @@ python manage.py createsuperuser
   @api_view(['GET', 'POST'])
   def connect_check(request):
       return Response("You're reaching connection check url.")
+
+  @api_view(['GET'])
+  def create_strategist(request):
+      asset_pool = request.GET['asset_pool']
   ```
+  We can test view with query = `http://127.0.0.1:8000/api/strategist/create_strategist?asset_pool=something&from_date=2019-01-02&to_date=2022-01-02&asset_pool=A,B,C`
 
 * cd into app folder Make `url.py` 
   ```python
