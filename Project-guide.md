@@ -65,7 +65,7 @@ python manage.py createsuperuser
 * **Reflect to admin page**
 
    <app_name>/admin.py
-   ```
+   ```python
    from django.contrib import admin
    from .models import ResponseModel
    admin.site.register(ResponseModel)
@@ -74,6 +74,15 @@ python manage.py createsuperuser
 
 
 ### 4. View configuration 
+* **views.py** with decoration
+  ```python
+  from rest_framework.decorators import api_view
+  from rest_framework.response import Response
+  # Decoration to view restframework UI
+  @api_view(['GET', 'POST'])
+  def connect_check(request):
+      return Response("You're reaching connection check url.")
+  ```
 
 * cd into app folder Make `url.py` 
   ```python
