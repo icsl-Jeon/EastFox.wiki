@@ -62,7 +62,18 @@ python manage.py createsuperuser
   python manage.py migrate
   ```
   This should create tables such as `auth_group`, `auth_user`. 
+* **Reflect to admin page**
 
+   <app_name>/admin.py
+   ```
+   from django.contrib import admin
+   from .models import Strategist
+   ```
+
+# Register your models here.
+
+admin.site.register(Strategist)
+```
 ### 4. View configuration 
 
 * cd into app folder Make `url.py` 
