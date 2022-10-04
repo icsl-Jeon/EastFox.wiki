@@ -8,3 +8,6 @@
 ## Jupyter
 * when using in local: pycharm url set = http://localhost:8888
 * from remote: pycharm url set = http://113.10.19.27:1234
+
+## Pycharm 
+* [Formatting](https://www.jetbrains.com/help/idea/reformat-and-rearrange-code.html#tabs_and_indents) 
