@@ -262,18 +262,6 @@ python manage.py runserver
 
 #### Code for app (a.k.a., user)
 
-* <user>/view.py
-
-  ```python
-  REST_FRAMEWORK = {
-      'DEFAULT_AUTHENTICATION_CLASSES': (
-          'rest_framework_simplejwt.authentication.JWTAuthentication',
-      )
-  }
-  ```
-
-  
-
 * <user>/urls.py
 
   ```python
