@@ -12,3 +12,11 @@
 
 ## Pycharm 
 * [Formatting](https://www.jetbrains.com/help/idea/reformat-and-rearrange-code.html#tabs_and_indents) 
+
+## Postman 
+* [post with json body](https://solbel.tistory.com/1568)
+  * json: `{
+    "username": "jbs",
+    "password": "jbs4235v"
+    }`
+  * request: '127.0.0.1:8000/user/login'. Try removing https:// 
