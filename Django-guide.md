@@ -35,10 +35,15 @@ python manage.py createsuperuser
   
   
   class ResponseModelSerializer(serializers.ModelSerializer):
+      some_additional_field = serializers.SerializerMethodField(read_only=True)
       class Meta:
           model = ResponseModel
-          fields = '__all__'
+          fields = ['selected_field1', 'selected_field2', 'some_additional_field']
           exclude = []
+      
+          def get_some_additional_field(self, obj: ResponseModel):
+              return obj.make_additional_field():
+
   ```
   
   #### <project_name>/settings.py
