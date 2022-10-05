@@ -19,4 +19,4 @@
     "username": "jbs",
     "password": "jbs4235v"
     }`
-  * request: '127.0.0.1:8000/user/login'. Try removing https:// 
+  * request: `127.0.0.1:8000/user/login`. Try removing `https://` 
