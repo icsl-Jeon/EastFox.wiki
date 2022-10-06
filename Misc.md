@@ -12,6 +12,7 @@
 
 ## Pycharm 
 * [Formatting](https://www.jetbrains.com/help/idea/reformat-and-rearrange-code.html#tabs_and_indents) 
+* Using prettier for js, ts: `npm install -g prettier` and follow the [steps](https://plugins.jetbrains.com/plugin/10456-prettier).
 
 ## Postman 
 * [post with json body](https://solbel.tistory.com/1568)
