@@ -46,9 +46,11 @@ export default App;
 ```ts
 import { configureStore, combineReducers } from "@reduxjs/toolkit";
 import loginSlice from "./user";
+import strategySlice from "./strategy";
 
 const rootReducer = combineReducers({
   login: loginSlice.reducer,
+  strategy: strategySlice.reducer,
 });
 
 const store = configureStore({
@@ -58,6 +60,7 @@ const store = configureStore({
 export type AppDispatch = typeof store.dispatch;
 export type AppState = ReturnType<typeof rootReducer>;
 export default store;
+
 
 ```
 
@@ -118,6 +121,68 @@ export default loginSlice;
 
 ```
 
+#### strategy.ts
+```tsx
+import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import axios from "axios";
+
+export interface Segment {
+  dateStart: Date;
+  dateEnd: Date;
+}
+
+export interface Strategist {
+  segmentList: Array<Segment>;
+}
+
+export interface Strategy {
+  strategistList: Array<Strategist>;
+}
+
+const initialStrategy: Strategy = {
+  strategistList: [],
+};
+
+export const fetchStrategy = createAsyncThunk<
+  [],
+  string,
+  { rejectValue: string }
+>("fetchStrategy", async (accessToken, thunkAPI) => {
+  try {
+    const config = {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    };
+    const { data } = await axios.get(
+      "http://127.0.0.1:8000//api/strategist/get_strategist_list",
+      config
+    );
+    console.log(data);
+    return data;
+  } catch (e) {
+    return thunkAPI.rejectWithValue("Fetch strategy failed");
+  }
+});
+
+const strategySlice = createSlice({
+  name: "strategy",
+  initialState: initialStrategy,
+  reducers: {},
+  extraReducers: (builder) => {
+    builder.addCase(fetchStrategy.fulfilled, (state, action) => {
+      state.strategistList = action.payload;
+    });
+    builder.addCase(fetchStrategy.rejected, (state, action) => {
+      state.strategistList = [];
+    });
+  },
+});
+
+export default strategySlice;
+
+```
+
 ### Components
 
 #### Canvas.tsx
@@ -126,10 +191,22 @@ export default loginSlice;
 import React, { useEffect } from "react";
 import { useSelector } from "react-redux";
 import { AppState } from "../store/store";
+import { useDispatch } from "react-redux";
+import { AppDispatch } from "../store/store";
+import { fetchStrategy } from "../store/strategy";
 
 export default function Canvas() {
-  const loginState = useSelector((state: AppState) => state.login);
-  return loginState.status === "succeeded" ? (
+  const loginStatus = useSelector((state: AppState) => state.login);
+  const dispatch: AppDispatch = useDispatch();
+
+  useEffect(() => {
+    if (loginStatus.status === "succeeded") {
+      console.log("Will load strategy here.");
+      dispatch(fetchStrategy(loginStatus.userInfo.access_token));
+    }
+  }, [loginStatus]);
+
+  return loginStatus.status === "succeeded" ? (
     <div>Keep working! </div>
   ) : (
     <div>Please login first.</div>
@@ -152,17 +229,19 @@ import loginSlice, { fetchUserByLogin } from "../store/user";
 const loginInput = { username: "jbs", password: "jbs4235v" };
 
 export default function Login() {
-  const loginState = useSelector((state: AppState) => state.login);
+  const loginStatus = useSelector((state: AppState) => state.login);
   const dispatch: AppDispatch = useDispatch();
   const handleClick = (event: React.MouseEvent) => {
     event.preventDefault();
     const response = dispatch(fetchUserByLogin(loginInput));
     console.log(response);
   };
+
   return <Button onClick={handleClick}>Login</Button>;
 }
 
 ```
+
 
 ### pages
 
