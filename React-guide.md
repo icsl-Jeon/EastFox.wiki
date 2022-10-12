@@ -220,29 +220,130 @@ export default strategySlice;
 #### Canvas.tsx
 
 ```tsx
-import React, { useEffect } from "react";
-import { useSelector } from "react-redux";
-import { AppState } from "../store/store";
-import { useDispatch } from "react-redux";
-import { AppDispatch } from "../store/store";
-import { fetchStrategy } from "../store/strategy";
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useCallback,
+} from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { AppDispatch, AppState } from "../store/store";
+import { fetchStrategy, Strategist } from "../store/strategy";
+import CanvasElement from "./CanvasElement";
+import { Status } from "../store/user";
+import { PARAMETERS } from "./CanvasElement";
+import ElementResizeListener from "./ElementResizeListener";
 
 export default function Canvas() {
   const loginStatus = useSelector((state: AppState) => state.login);
+  const strategy = useSelector((state: AppState) => state.strategy);
   const dispatch: AppDispatch = useDispatch();
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [canvasElementList, setCanvasElementList] = useState<
+    Array<CanvasElement>
+  >([]);
+  const [canvasDimension, setCanvasDimension] = useState<{
+    width: number;
+    height: number;
+  }>({ width: 0, height: 0 });
+
+  const adaptResize = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    if (!canvas.parentElement) return;
+    const elmRect = canvas.parentElement.getBoundingClientRect();
+    setCanvasDimension({
+      width: elmRect.width,
+      height: PARAMETERS.canvasHeight,
+    });
+  }, []);
 
   useEffect(() => {
-    if (loginStatus.status === "succeeded") {
-      console.log("Will load strategy here.");
+    if (loginStatus.status === Status.Succeeded) {
       dispatch(fetchStrategy(loginStatus.userInfo.access_token));
     }
   }, [loginStatus]);
 
-  return loginStatus.status === "succeeded" ? (
-    <div>Keep working! </div>
+  useEffect(() => {}, [strategy]);
+
+  useLayoutEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !canvas.parentElement || !canvas.getContext("2d")) return;
+    const context = canvas.getContext("2d");
+
+    context?.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (canvasDimension.height === 0) {
+      canvas.width = canvas.parentElement.getBoundingClientRect().width;
+      canvas.height = PARAMETERS.canvasHeight;
+    } else {
+      canvas.width = canvasDimension.width;
+      canvas.height = canvasDimension.height;
+    }
+  }, [canvasElementList, canvasDimension, loginStatus]);
+
+  return loginStatus.status === Status.Succeeded ? (
+    <div>
+      <ElementResizeListener onResize={adaptResize} />
+      <canvas ref={canvasRef} style={{ borderStyle: "solid" }}></canvas>
+    </div>
   ) : (
     <div>Please login first.</div>
   );
+}
+
+```
+#### CanvasElement.tsx
+```
+import { Strategist } from "../store/strategy";
+
+export const PARAMETERS = {
+  elementDistributionOffsetY: 100,
+  canvasHeight: 500,
+};
+
+enum CanvasElementType {
+  Strategist,
+  Filter,
+}
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export function addTwoPoints(p1: Point, p2: Point): Point {
+  return { x: p1.x + p2.x, y: p1.y + p2.y };
+}
+
+interface Rectangle {
+  p1: Point;
+  p2: Point;
+}
+
+export default class CanvasElement {
+  id: number;
+  type: CanvasElementType;
+  rectangle: Rectangle;
+
+  constructor(id: number, strategist: Strategist, leftUpperPoint: Point) {
+    this.id = id;
+    this.type = CanvasElementType.Strategist;
+    this.rectangle = {
+      p1: leftUpperPoint,
+      p2: addTwoPoints(leftUpperPoint, { x: 200, y: 1 }),
+    };
+  }
+
+  draw(context: CanvasRenderingContext2D) {
+    context.fillRect(
+      this.rectangle.p1.x,
+      this.rectangle.p1.y,
+      this.rectangle.p2.x - this.rectangle.p1.x,
+      this.rectangle.p2.y - this.rectangle.p1.y
+    );
+  }
 }
 
 ```
@@ -266,7 +367,6 @@ export default function Login() {
   const handleClick = (event: React.MouseEvent) => {
     event.preventDefault();
     const response = dispatch(fetchUserByLogin(loginInput));
-    console.log(response);
   };
 
   return <Button onClick={handleClick}>Login</Button>;
@@ -282,15 +382,22 @@ export default function Login() {
 ```tsx
 import Canvas from "../components/Canvas";
 import Login from "../components/Login";
+import { useSelector } from "react-redux";
+import { AppState } from "../store/store";
+import { Status } from "../store/user";
 
 export default function CanvasPage() {
+  const loginStatus = useSelector((state: AppState) => state.login);
+
   return (
     <div>
       <h2>Welcome to canvas page!</h2>
-      <Login />
+      {(loginStatus.status === Status.Failed ||
+        loginStatus.status === Status.Idle) && <Login />}
       <Canvas />
     </div>
   );
 }
+
 ```
 
