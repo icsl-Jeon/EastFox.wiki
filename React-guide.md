@@ -68,35 +68,47 @@ export default store;
 
 ```tsx
 import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
-import axios from "axios";
+import axios, { AxiosError } from "axios";
+
+export enum Status {
+  Idle,
+  Pending,
+  Succeeded,
+  Failed,
+}
 
 export interface LoginStatus {
-  status: "idle" | "pending" | "succeeded" | "failed";
-  userInfo: { name: string };
+  status: Status;
+  userInfo: { name: string; access_token: string };
   errorMessage: string;
 }
 
-export const fetchUserByLogin = createAsyncThunk(
-  "fetchUserByLogin",
-  async (loginInfo: { username: string; password: string }, thunkAPI) => {
-    const config = {
-      headers: {
-        "Content-type": "application/json",
-      },
-    };
+interface LoginActionPayload {
+  email: string;
+  name: string;
+  access: string;
+}
+
+export const fetchUserByLogin = createAsyncThunk<
+  LoginActionPayload,
+  object,
+  { rejectValue: string }
+>("fetchUserByLogin", async (loginInfo, thunkAPI) => {
+  try {
     const { data } = await axios.post(
-      "http://127.0.0.1:8000/user/login/",
-      { username: loginInfo.username, password: loginInfo.password },
-      config
+      "http://127.0.0.1:8000/user/login",
+      loginInfo
     );
     return data;
+  } catch (e) {
+    return thunkAPI.rejectWithValue("Login failed");
   }
-);
+});
 
 // TODO(@): consider localStorage
 const initialLogin: LoginStatus = {
-  status: "idle",
-  userInfo: { name: "" },
+  status: Status.Idle,
+  userInfo: { name: "", access_token: "" },
   errorMessage: "",
 };
 const loginSlice = createSlice({
@@ -105,14 +117,21 @@ const loginSlice = createSlice({
   reducers: {},
   extraReducers: (builder) => {
     builder.addCase(fetchUserByLogin.fulfilled, (state, action) => {
-      state.status = "succeeded";
-      state.userInfo.name = action.payload.username;
+      state.status = Status.Succeeded;
+      state.userInfo.name = action.payload.name;
+      state.userInfo.access_token = action.payload.access;
     });
-    builder.addCase(fetchUserByLogin.pending, (state, action) => {
-      state.status = "pending";
+    builder.addCase(fetchUserByLogin.pending, (state) => {
+      state.status = Status.Pending;
     });
     builder.addCase(fetchUserByLogin.rejected, (state, action) => {
-      // TODO: action typing?
+      console.log(action.payload);
+      state.status = Status.Failed;
+      if (action.payload) {
+        state.errorMessage = action.payload;
+      } else {
+        state.errorMessage = "Unknown error";
+      }
     });
   },
 });
@@ -132,7 +151,11 @@ export interface Segment {
 }
 
 export interface Strategist {
+  from_date: Date;
+  to_date: Date;
+  name: String;
   segmentList: Array<Segment>;
+  id: number;
 }
 
 export interface Strategy {
@@ -144,7 +167,11 @@ const initialStrategy: Strategy = {
 };
 
 export const fetchStrategy = createAsyncThunk<
-  [],
+  Array<{
+    from_date: Date;
+    to_date: Date;
+    name: String;
+  }>,
   string,
   { rejectValue: string }
 >("fetchStrategy", async (accessToken, thunkAPI) => {
@@ -155,10 +182,9 @@ export const fetchStrategy = createAsyncThunk<
       },
     };
     const { data } = await axios.get(
-      "http://127.0.0.1:8000//api/strategist/get_strategist_list",
+      "http://127.0.0.1:8000/api/strategist/get_strategist_list",
       config
     );
-    console.log(data);
     return data;
   } catch (e) {
     return thunkAPI.rejectWithValue("Fetch strategy failed");
@@ -171,7 +197,13 @@ const strategySlice = createSlice({
   reducers: {},
   extraReducers: (builder) => {
     builder.addCase(fetchStrategy.fulfilled, (state, action) => {
-      state.strategistList = action.payload;
+      state.strategistList = action.payload.map((item, index) => ({
+        from_date: item.from_date,
+        to_date: item.to_date,
+        name: item.name,
+        segmentList: [],
+        id: index,
+      }));
     });
     builder.addCase(fetchStrategy.rejected, (state, action) => {
       state.strategistList = [];
